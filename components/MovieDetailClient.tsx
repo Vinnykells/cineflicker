@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useRouter } from 'next/navigation'
 import { getImageUrl, getBackdropUrl, getSeasonDetails } from '@/lib/tmdb'
 import MovieCard from './MovieCard'
-import VideoPlayer, { type ServerKey } from './VideoPlayer'
+import VideoPlayer from './VideoPlayer'
+import { getDefaultServerId, getServerEmbedUrl, type ServerKey } from '@/lib/servers'
 import type {
   ContinueWatchingItem,
   MediaType,
@@ -48,28 +49,21 @@ export default function MovieDetailClient({ movie, type }: MovieDetailClientProp
     ? (movie?.seasons || []).filter((s) => s.season_number > 0)
     : []
 
-  const [activeServer, setActiveServer] = useState<ServerKey>('vidlink')
+  const [activeServer, setActiveServer] = useState<ServerKey>(() => getDefaultServerId())
   const playerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-      setActiveServer('multiembed')
+      setActiveServer(getDefaultServerId(true))
     }
   }, [])
 
-  const servers: Record<ServerKey, string> = {
-    vidlink: type === 'tv' && selectedSeason && selectedEpisode
-      ? `https://vidlink.pro/tv/${movie?.id}/${selectedSeason}/${selectedEpisode}?autoplay=false`
-      : `https://vidlink.pro/movie/${movie?.id}?autoplay=false`,
-    vidsrc: type === 'tv' && selectedSeason && selectedEpisode
-      ? `https://vidsrc.to/embed/tv/${movie?.id}/${selectedSeason}/${selectedEpisode}`
-      : `https://vidsrc.to/embed/movie/${movie?.id}`,
-    multiembed: type === 'tv' && selectedSeason && selectedEpisode
-      ? `https://multiembed.mov/?video_id=${movie?.id}&tmdb=1&s=${selectedSeason}&e=${selectedEpisode}`
-      : `https://multiembed.mov/?video_id=${movie?.id}&tmdb=1`,
-  }
-
-  const embedUrl = servers[activeServer]
+  const embedUrl = getServerEmbedUrl(activeServer, {
+    type,
+    tmdbId: movie?.id,
+    season: selectedSeason,
+    episode: selectedEpisode,
+  })
 
   // Load watchlist state
   useEffect(() => {
